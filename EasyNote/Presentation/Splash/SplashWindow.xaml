@@ -1,0 +1,43 @@
+<Window x:Class="EasyNote.Presentation.Splash.SplashWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Width="540" Height="360"
+        WindowStyle="None" AllowsTransparency="True" Background="Transparent"
+        ResizeMode="NoResize" WindowStartupLocation="CenterScreen"
+        ShowInTaskbar="False" Topmost="True" ShowActivated="False"
+        UseLayoutRounding="True" TextOptions.TextFormattingMode="Display"
+        FontFamily="Segoe UI, Microsoft YaHei UI">
+
+    <!-- 留出四周 30px 的 Margin，给外层阴影留足渲染空间，防止被窗口裁切 -->
+    <Border Margin="30" CornerRadius="12" Background="#1A2B25">
+        <Border.Effect>
+            <!-- 修复了这里：去掉了 ClipToBounds，现在这圈阴影会清晰可见 -->
+            <DropShadowEffect BlurRadius="28" ShadowDepth="8" Direction="270" Color="Black" Opacity="0.4"/>
+        </Border.Effect>
+
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <StackPanel Grid.Row="0" HorizontalAlignment="Center" VerticalAlignment="Center" Orientation="Horizontal">
+
+                        <Border Width="80" Height="80" Background="White" CornerRadius="16" HorizontalAlignment="Center">
+                    <TextBlock Text="EN" Foreground="#00C46A" FontSize="36" FontWeight="Bold"
+                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Border>
+
+                <TextBlock Text="EasyNote" FontSize="46" FontWeight="SemiBold"
+                           Foreground="White" 
+                           Margin="24,0,0,0" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            </StackPanel>
+
+            <TextBlock Grid.Row="1"
+                       Text="Copyright 2026 AeYunDian. Licensed under GPL-3.0-only."
+                       FontSize="13" Foreground="#8FA79C"
+                       HorizontalAlignment="Center"
+                       Margin="0,0,0,16"/>
+        </Grid>
+    </Border>
+</Window>
