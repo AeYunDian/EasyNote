@@ -1,5 +1,11 @@
 # EasyNote
 
+[![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue.svg?style=flat-square)](LICENSE)
+![.NET](https://img.shields.io/badge/.NET-10-512BD4?logo=dotnet&logoColor=white&style=flat-square)
+![Windows](https://img.shields.io/badge/Windows-10%20%2F%2011-0078D4?logo=windows&logoColor=white&style=flat-square)
+![WPF](https://img.shields.io/badge/UI-WPF-512BD4?style=flat-square)
+![Touch](https://img.shields.io/badge/Input-Multi--Touch-00C46A?style=flat-square)
+
 EasyNote 是一个为触屏教学一体机（如希沃智慧黑板）设计的课堂白板应用，基于 WPF / .NET 10。支持最多 10 指同时书写、矩形足迹橡皮、套索选择（移动/缩放/旋转/复制/删除）、页面缩略图侧栏与翻页、以及带全屏倒计时和提示音的课堂计时器。界面全屏无边框，深绿画布配悬浮 Dock，专为 1920×1080、无压感的红外触摸框调校。
 
 ## 功能
