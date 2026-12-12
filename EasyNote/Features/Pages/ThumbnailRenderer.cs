@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-only
 using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
