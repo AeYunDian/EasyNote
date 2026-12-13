@@ -11,20 +11,33 @@ namespace EasyNote;
 public partial class App : Application
 {
     private ShellWindow? _shell;
-
+    private string? _pendingFile; // 暂存双击打开的文件路径
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
-
+        if (e.Args.Length > 0)
+        {
+            var path = e.Args[0];
+            if (File.Exists(path) && path.EndsWith(".enf", StringComparison.OrdinalIgnoreCase))
+            {
+                _pendingFile = path;
+            }
+        }
         // 单实例：已有进程就唤醒它，然后自己退出
         if (!SingleInstance.TryAcquire())
         {
-            SingleInstance.NotifyExisting();
+            SingleInstance.NotifyExisting(_pendingFile);
             Shutdown(0);
             return;
         }
-
-        SingleInstance.Server.Start(() => Dispatcher.BeginInvoke(new Action(ActivateShell)));
+        SingleInstance.Server.Start(path =>
+        {
+            ActivateShell();
+            if (!string.IsNullOrEmpty(path))
+            {
+                _shell?.LoadDocument(path);
+            }
+        });
 
         var splash = new SplashWindow();
         splash.Show();
@@ -58,7 +71,12 @@ public partial class App : Application
             _shell.Show();
             _shell.Activate();
             splash.Close();
-
+            if (!string.IsNullOrEmpty(_pendingFile))
+            {
+                var file = _pendingFile;
+                _pendingFile = null;
+                _shell.LoadDocument(file);
+            }
             // 仅非敏感失败 → 启动后提示
             if (result.HasNonCriticalFailure)
             {

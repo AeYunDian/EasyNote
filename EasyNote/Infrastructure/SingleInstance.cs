@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: GPL-3.0-only
 using System.IO;
 using System.IO.Pipes;
 using System.Runtime.InteropServices;
@@ -6,9 +5,6 @@ using System.Threading;
 
 namespace EasyNote.Infrastructure;
 
-/// <summary>
-/// 命名互斥体判定首实例；首实例起一个命名管道服务端，后来者只发唤醒信号后退出。
-/// </summary>
 internal static class SingleInstance
 {
     private const string MutexName = @"Local\EasyNote.SingleInstance";
@@ -19,32 +15,29 @@ internal static class SingleInstance
     public static bool TryAcquire()
     {
         _mutex = new Mutex(true, MutexName, out var createdNew);
-        if (createdNew)
-        {
-            return true;
-        }
-
+        if (createdNew) return true;
         _mutex.Dispose();
         _mutex = null;
         return false;
     }
 
-    public static void NotifyExisting()
+    /// <summary>通知已存在的实例，并把要打开的文件路径传过去。</summary>
+    public static void NotifyExisting(string? filePath)
     {
         try
         {
-            // 允许已有进程把自己带到前台
             AllowSetForegroundWindow(-1);
-
             using var client = new NamedPipeClientStream(".", PipeName, PipeDirection.Out);
             client.Connect(1500);
             using var writer = new StreamWriter(client);
-            writer.WriteLine("ACTIVATE");
+
+            // 发送 "ACTIVATE|路径"
+            writer.WriteLine(string.IsNullOrEmpty(filePath) ? "ACTIVATE" : $"ACTIVATE|{filePath}");
             writer.Flush();
         }
         catch
         {
-            // 唤醒失败就安静退出，避免出现第二个窗口
+            // 唤醒失败，忽略
         }
     }
 
@@ -52,7 +45,7 @@ internal static class SingleInstance
     {
         private static volatile bool _running;
 
-        public static void Start(Action onActivate)
+        public static void Start(Action<string?> onActivate)
         {
             _running = true;
             var thread = new Thread(() =>
@@ -64,9 +57,16 @@ internal static class SingleInstance
                         using var server = new NamedPipeServerStream(PipeName, PipeDirection.In, 1);
                         server.WaitForConnection();
                         using var reader = new StreamReader(server);
-                        if (reader.ReadLine() == "ACTIVATE")
+                        var line = reader.ReadLine();
+
+                        if (line != null && line.StartsWith("ACTIVATE"))
                         {
-                            onActivate();
+                            var parts = line.Split('|', 2);
+                            var filePath = parts.Length > 1 ? parts[1] : null;
+
+                            // 把路径抛回 UI 线程处理
+                            System.Windows.Application.Current?.Dispatcher.BeginInvoke(
+                                new Action(() => onActivate(filePath)));
                         }
                     }
                     catch

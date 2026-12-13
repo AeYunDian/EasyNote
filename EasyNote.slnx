@@ -1,4 +1,3 @@
 <Solution>
   <Project Path="EasyNote/EasyNote.csproj" />
-  <Project Path="LanzouCli/LanzouCli.csproj" />
 </Solution>

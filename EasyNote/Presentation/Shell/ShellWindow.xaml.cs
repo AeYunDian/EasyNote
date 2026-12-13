@@ -591,15 +591,20 @@ public partial class ShellWindow : Window
 
         if (dlg.ShowDialog(this) != true) return;
 
+       LoadDocument(dlg.FileName);
+    }
+    public void LoadDocument(string filePath)
+    {
+        if (!ConfirmDiscard()) return;
+
         try
         {
-            var (doc, meta) = EnfPackage.Load(dlg.FileName);
-
+            var (doc, meta) = EnfPackage.Load(filePath);
             _doc.Pages.Clear();
             _doc.Pages.AddRange(doc.Pages);
 
             _meta = meta;
-            _currentPath = dlg.FileName;
+            _currentPath = filePath;
             _pageIndex = 0;
 
             ApplyCanvasToDocument(meta);
@@ -615,10 +620,9 @@ public partial class ShellWindow : Window
         }
         catch (Exception ex)
         {
-            EasyDialog.Error( ex.Message, "打开失败" );
+            EasyDialog.Error("打开失败：" + ex.Message, "EasyNote");
         }
     }
-
     /// <summary>窗口尺寸与保存时不一致时，等比缩放并居中笔迹，避免溢出/偏小。</summary>
     private void ApplyCanvasToDocument(DocumentMetadata meta)
     {
