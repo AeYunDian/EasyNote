@@ -1,4 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
+using EasyNote.Features.Drawing;
+using EasyNote.Features.Storage;
+using EasyNote.Features.Timer;
+using EasyNote.Presentation.Timer;
+using EasyNote.UI;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -6,10 +11,7 @@ using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Media.Effects;
 using System.Windows.Shapes;
-using EasyNote.Features.Drawing;
-using EasyNote.Features.Timer;
-using EasyNote.Presentation.Timer;
-using EasyNote.UI;
+using EasyNote.UI.Dialogs;
 using Path = System.Windows.Shapes.Path;
 
 namespace EasyNote.Presentation.Shell;
@@ -32,8 +34,10 @@ public partial class ShellWindow : Window
         Colors.White                    // 白
     };
 
-    private static readonly double[] Sizes = { 4, 8, 14 };
-
+    private static readonly double[] Sizes = { 2, 4, 8 };
+    private DocumentMetadata _meta = new();
+    private string? _currentPath;
+    private bool _dirty;
     private static readonly Brush InkBrush = Freeze(Color.FromRgb(0x1A, 0x2B, 0x25));
     private static readonly Brush SecondaryBrush = Freeze(Color.FromRgb(0x5D, 0x6E, 0x66));
     private static readonly Brush DangerBrush = Freeze(Color.FromRgb(0xC0, 0x39, 0x2B));
@@ -95,12 +99,15 @@ public partial class ShellWindow : Window
         {
             UpdateUndoState();
             _sidebar?.Invalidate(CurrentPage);
+            MarkDirty();
         };
         Surface.SelectionChanged += (_, _) => UpdateSelectionBar();
 
         UpdateToolButtons();
         UpdatePageUi();
         UpdateUndoState();
+        UpdateUndoState();
+        UpdateWindowTitle();
 
         SizeChanged += (_, _) => UpdateIslandClips();
         Loaded += (_, _) =>
@@ -558,14 +565,153 @@ public partial class ShellWindow : Window
         CloseSidebar();
         SystemCommands.MinimizeWindow(this);
     }
+    // ---------------------------------------------------------------- 文件
 
-    private void CloseApp()
+    private void MarkDirty()
     {
-        if (_closing)
+        if (_dirty) return;
+        _dirty = true;
+        UpdateWindowTitle();
+    }
+
+    private void UpdateWindowTitle()
+    {
+        var name = string.IsNullOrEmpty(_meta.Title) ? "未命名笔记" : _meta.Title;
+        Title = _dirty ? $"{name} • - EasyNote" : $"{name} - EasyNote";
+    }
+
+    private void OpenDocument()
+    {
+        HideFlyout();
+        var dlg = new Microsoft.Win32.OpenFileDialog
+        {
+            Filter = "EasyNote 文稿 (*.enf)|*.enf",
+            CheckFileExists = true
+        };
+
+        if (dlg.ShowDialog(this) != true) return;
+
+        try
+        {
+            var (doc, meta) = EnfPackage.Load(dlg.FileName);
+
+            _doc.Pages.Clear();
+            _doc.Pages.AddRange(doc.Pages);
+
+            _meta = meta;
+            _currentPath = dlg.FileName;
+            _pageIndex = 0;
+
+            ApplyCanvasToDocument(meta);
+
+            Surface.SetPage(CurrentPage);
+            Surface.SetTool(_tool);
+            UpdatePageUi();
+            UpdateUndoState();
+            _sidebar?.RefreshPages();
+
+            _dirty = false;
+            UpdateWindowTitle();
+        }
+        catch (Exception ex)
+        {
+            EasyDialog.Error( ex.Message, "打开失败" );
+        }
+    }
+
+    /// <summary>窗口尺寸与保存时不一致时，等比缩放并居中笔迹，避免溢出/偏小。</summary>
+    private void ApplyCanvasToDocument(DocumentMetadata meta)
+    {
+        var w = Surface.ActualWidth > 1 ? Surface.ActualWidth : 1920;
+        var h = Surface.ActualHeight > 1 ? Surface.ActualHeight : 1080;
+
+        if (Math.Abs(w - meta.CanvasWidth) < 2 && Math.Abs(h - meta.CanvasHeight) < 2)
         {
             return;
         }
 
+        var scale = Math.Min(w / meta.CanvasWidth, h / meta.CanvasHeight);
+        var dx = (w - meta.CanvasWidth * scale) / 2;
+        var dy = (h - meta.CanvasHeight * scale) / 2;
+
+        var matrix = Matrix.Identity;
+        matrix.Scale(scale, scale);
+        matrix.Translate(dx, dy);
+
+        foreach (var page in _doc.Pages)
+        {
+            var moved = page.Strokes
+                .Select(s => s.WithPoints(s.Points.Select(p => matrix.Transform(p)).ToArray()))
+                .ToList();
+
+            page.Load(moved);
+        }
+    }
+
+    private void SaveDocument(bool saveAs)
+    {
+        HideFlyout();
+        if (saveAs || _currentPath is null)
+        {
+            var dlg = new Microsoft.Win32.SaveFileDialog
+            {
+                Filter = "EasyNote 文稿 (*.enf)|*.enf",
+                DefaultExt = EnfPackage.Extension,
+                AddExtension = true,
+                FileName = string.IsNullOrEmpty(_meta.Title) ? "未命名笔记" : _meta.Title
+            };
+
+            if (dlg.ShowDialog(this) != true) return;
+            _currentPath = dlg.FileName;
+        }
+
+        try
+        {
+            _meta.CanvasWidth = Surface.ActualWidth > 1 ? Surface.ActualWidth : 1920;
+            _meta.CanvasHeight = Surface.ActualHeight > 1 ? Surface.ActualHeight : 1080;
+
+            EnfPackage.Save(_currentPath!, _doc, _meta);
+
+            _dirty = false;
+            UpdateWindowTitle();
+        }
+        catch (Exception ex)
+        {
+            EasyDialog.Error(ex.Message, "保存失败");
+        }
+
+        EasyDialog.Show(
+            "共 " + _doc.Pages.Count + " 页，已导出至 " + _currentPath!,
+            title: "导出完成",
+            icon: DialogIcon.Success,
+            buttons: DialogButtons.OK);
+
+    }
+    private bool ConfirmDiscard()
+    {
+        if (!_dirty) return true;
+
+        // 还没关联任何文件（新建、从未打开/保存过），不打断关闭
+        if (_currentPath is null) return true;
+
+        var r = EasyDialog.Show(
+            "有未保存的修改，是否保存？",
+            "EasyNote",
+            DialogIcon.Question,
+            DialogButtons.YesNoCancel);
+
+        if (r == DialogChoice.Cancel) return false;
+        if (r == DialogChoice.No) return true;
+        if (r == DialogChoice.Yes) SaveDocument(false);
+
+        return !_dirty;
+    }
+ 
+
+    private void CloseApp()
+    {
+        if (_closing) return;
+        if (!ConfirmDiscard()) return;
         _closing = true;
 
         HideFlyout();

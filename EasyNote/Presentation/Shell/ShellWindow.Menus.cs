@@ -4,6 +4,7 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Effects;
 using EasyNote.UI;
+using EasyNote.UI.Dialogs;
 using Path = System.Windows.Shapes.Path;
 
 namespace EasyNote.Presentation.Shell;
@@ -18,7 +19,7 @@ public partial class ShellWindow
         Width = width,
         Height = height,
         Background = Brushes.White,
-        CornerRadius = new CornerRadius(12),
+        CornerRadius = new CornerRadius(8),
         Effect = new DropShadowEffect
         {
             BlurRadius = 26,
@@ -83,17 +84,66 @@ public partial class ShellWindow
 
     private FrameworkElement BuildMenuPanel()
     {
-        var panel = NewPanel(300, 150);
+        var panel = NewPanel(300, 350);
         var stack = new StackPanel { Margin = new Thickness(4, 8, 4, 8) };
 
+        stack.Children.Add(MenuRow("打开", Icons.Folder, InkBrush, OpenDocument, 18, 22, 60, filled: true));
+        stack.Children.Add(MenuRow("保存", Icons.Save, InkBrush, () => SaveDocument(false), 18, 22, 60, filled: true));
+        stack.Children.Add(MenuRow("另存为", Icons.SaveAs, InkBrush, () => SaveDocument(true), 18, 22, 60, filled: true));
         stack.Children.Add(MenuRow("关于", Icons.Info, InkBrush, ShowAbout, 18, 22, 60, filled: true));
         stack.Children.Add(new Border { Height = 1, Background = DividerBrush, Margin = new Thickness(14, 2, 14, 2) });
         stack.Children.Add(MenuRow("关闭", Icons.CloseCircle, DangerBrush, CloseApp, 18, 22, 60, filled: true));
-
+#if DEBUG
+        stack.Children.Add(MenuRow("测试Dialog", Icons.Pencil, InkBrush, TestDialog, 18, 22, 60, filled: true));
+        panel.Height += 65;
+#endif
         panel.Child = stack;
         return panel;
     }
+#if DEBUG
+    private void TestDialog()
+    {
+        HideFlyout();
+        EasyDialog.Success("0 操作完成");
 
+
+        EasyDialog.Error("文件已损坏。");
+
+        if (EasyDialog.Confirm("删除这一页？"))
+        {
+            EasyDialog.Info("是");
+        }
+
+        // 是 / 否 / 取消
+        var r = EasyDialog.Ask("有未保存的修改，是否保存？");
+        if (r == DialogChoice.Cancel) { 
+            EasyDialog.Warning("取消"); 
+        };
+
+        // 完整控制
+        EasyDialog.Show(
+            "共 12 页，已导出为 PDF。",
+            title: "导出完成",
+            icon: DialogIcon.Success,
+            buttons: DialogButtons.OK);
+
+        // 自定义按钮（返回按下按钮索引，-1 = 关闭/Esc）
+        var index = EasyDialog.ShowCustom(
+            "选择要执行的操作：",
+            title: "选择",
+            icon: DialogIcon.Question,
+            new DialogButton("保存并关闭", primary: true, choice: DialogChoice.OK),
+            new DialogButton("仅保存"),
+            new DialogButton("放弃", danger: true, choice: DialogChoice.Cancel));
+
+        switch (index)
+        {
+            case 0: EasyDialog.Success("0 操作完成"); break;
+            case 1: EasyDialog.Success("1 操作完成"); break;
+            case 2: EasyDialog.Success("2 操作完成"); break;
+        }
+    }
+#endif
     private FrameworkElement BuildSelectPanel()
     {
         var panel = NewPanel(80, 80);

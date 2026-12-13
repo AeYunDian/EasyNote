@@ -108,12 +108,14 @@ public partial class ShellWindow
         if (_overlayTimer.Phase == TimerPhase.Finished)
         {
             OverlayDigits.Text = "倒计时已结束";
-            OverlayDigits.FontSize = 96;
+            OverlayDigits.FontSize = 136;
+            OverlayDigits.FontWeight = FontWeights.Bold;
             OverlayDigits.Foreground = Brushes.White;
             return;
         }
 
-        OverlayDigits.FontSize = 240;
+        OverlayDigits.FontSize = 300;
+        OverlayDigits.FontWeight = FontWeights.Normal;
 
         var remaining = _overlayTimer.Remaining;
         if (remaining < TimeSpan.Zero)

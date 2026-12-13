@@ -90,7 +90,16 @@ public sealed class NotePage
 
         _transactionStart = null;
     }
-
+    /// <summary>
+    /// 加载用：直接替换内容，且不进入撤销栈。
+    /// </summary>
+    public void Load(List<Stroke> strokes)
+    {
+        _undo.Clear();
+        _redo.Clear();
+        _transactionStart = null;
+        Strokes = strokes;
+    }
     public void Replace(List<Stroke> strokes)
     {
         PushUndo(Strokes);

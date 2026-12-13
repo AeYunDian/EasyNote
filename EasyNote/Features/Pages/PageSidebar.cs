@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
 using EasyNote.Features.Drawing;
@@ -33,6 +34,8 @@ public sealed class PageSidebar : UserControl
     private Size _canvasSize = new(1920, 1080);
     private int _current;
     private bool _pumping;
+    private int _tapId = -1;
+    private Point _tapStart;
 
     public event Action<int>? PageSelected;
 
@@ -72,6 +75,10 @@ public sealed class PageSidebar : UserControl
             Margin = new Thickness(16, 16, 6, 0),
             Content = _items
         };
+
+        // 滚动容器会接管触摸，卡片的 TouchUp 收不到；在滚动层统一做「轻点」判定
+        _scroller.PreviewTouchDown += OnScrollerTouchDown;
+        _scroller.PreviewTouchUp += OnScrollerTouchUp;
 
         var root = new Grid();
         root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
@@ -233,6 +240,7 @@ public sealed class PageSidebar : UserControl
 
         var area = new Border
         {
+            Tag = index,
             Width = ThumbnailRenderer.Width,
             HorizontalAlignment = HorizontalAlignment.Center,
             Background = Brushes.Transparent,
@@ -273,6 +281,58 @@ public sealed class PageSidebar : UserControl
             Preview = preview,
             Number = number
         };
+    }
+
+    private void OnScrollerTouchDown(object sender, TouchEventArgs e)
+    {
+        if (_tapId != -1)
+        {
+            return;
+        }
+
+        _tapId = e.TouchDevice.Id;
+        _tapStart = e.GetTouchPoint(_scroller).Position;
+    }
+
+    private void OnScrollerTouchUp(object sender, TouchEventArgs e)
+    {
+        if (e.TouchDevice.Id != _tapId)
+        {
+            return;
+        }
+
+        _tapId = -1;
+
+        var point = e.GetTouchPoint(_scroller).Position;
+        if ((point - _tapStart).Length > 10)
+        {
+            // 位移超过阈值，按滚动处理，不切页
+            return;
+        }
+
+        var index = FindCardIndex(point);
+        if (index >= 0)
+        {
+            PageSelected?.Invoke(index);
+        }
+    }
+
+    private int FindCardIndex(Point point)
+    {
+        var hit = VisualTreeHelper.HitTest(_scroller, point);
+        var node = hit?.VisualHit;
+
+        while (node != null && !ReferenceEquals(node, _scroller))
+        {
+            if (node is FrameworkElement { Tag: int index })
+            {
+                return index;
+            }
+
+            node = VisualTreeHelper.GetParent(node);
+        }
+
+        return -1;
     }
 
     private void QueueThumbnails()

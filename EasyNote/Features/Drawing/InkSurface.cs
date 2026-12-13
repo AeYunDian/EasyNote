@@ -11,8 +11,8 @@ namespace EasyNote.Features.Drawing;
 /// </summary>
 public sealed partial class InkSurface : FrameworkElement
 {
-    private const double EraserW = 32;
-    private const double EraserH = 22;
+    private const double EraserW = 50;
+    private const double EraserH = 70;
     private const double HandleHit = 22;
 
     private static readonly Brush SelectionBrush = MakeBrush(Color.FromRgb(0x7C, 0xD3, 0xA8));
@@ -72,7 +72,7 @@ public sealed partial class InkSurface : FrameworkElement
     }
 
     public Color PenColor { get; set; } = Colors.White;
-    public double PenWidth { get; set; } = 8;
+    public double PenWidth { get; set; } = 4;
 
     public event EventHandler? StrokesChanged;
     public event EventHandler? SelectionChanged;

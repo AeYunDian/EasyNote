@@ -6,9 +6,9 @@
         xmlns:shell="clr-namespace:EasyNote.Presentation.Shell"
         Title="EasyNote"
         WindowStyle="None" ResizeMode="NoResize" WindowState="Maximized"
-        Background="#1A2B25" ShowInTaskbar="True" AllowsTransparency="False"
+        Background="#0F261E" ShowInTaskbar="True" AllowsTransparency="False"
         UseLayoutRounding="True" SnapsToDevicePixels="True">
-    <Grid x:Name="Root" Background="#1A2B25" ClipToBounds="True">
+    <Grid x:Name="Root" Background="#0F261E" ClipToBounds="True">
         <TextBlock x:Name="TestLabel" Text="EasyNote" FontSize="18"  Foreground="White" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="10,10,0,0" Opacity="0.5" Panel.ZIndex="{x:Static shell:ZOrder.TestWatermark}" Visibility="Collapsed" IsHitTestVisible="False"/>
         <TextBlock x:Name="TestLabel2" Text="内部测试版，不代表最终品质。" FontSize="18"  Foreground="White" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="10,35,0,0" Opacity="0.5" Panel.ZIndex="{x:Static shell:ZOrder.TestWatermark}" Visibility="Collapsed" IsHitTestVisible="False"/>
         
@@ -61,10 +61,10 @@
 
         <Canvas x:Name="TimerLayer" Panel.ZIndex="{x:Static shell:ZOrder.Timer}"/>
 
-        <Grid x:Name="TimerOverlay" Panel.ZIndex="{x:Static shell:ZOrder.Fullscreen}" Background="#FF121B18" Visibility="Collapsed"
+        <Grid x:Name="TimerOverlay" Panel.ZIndex="{x:Static shell:ZOrder.Fullscreen}" Background="#FF000000" Visibility="Collapsed"
               MouseLeftButtonUp="TimerOverlay_Click" TouchUp="TimerOverlay_Touch">
-            <TextBlock x:Name="OverlayDigits" Text="00:05:00" FontFamily="Consolas"
-                       FontSize="240" FontWeight="Normal" Foreground="White"
+            <TextBlock x:Name="OverlayDigits" Text="" FontFamily="Consolas"
+                       FontSize="300" FontWeight="Normal" Foreground="White"
                        HorizontalAlignment="Center" VerticalAlignment="Center"/>
         </Grid>
     </Grid>
